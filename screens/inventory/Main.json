@@ -1279,7 +1279,7 @@
     "word-break: break-word": 2,
     "color: #532d8d": 2,
     "min-height: 100vh": 1,
-    "font-family: Inter, system-ui, sans-serif": 1,
+    "font-family: 'IBM Plex Sans', system-ui, sans-serif": 1,
     "line-height: 20px": 1,
     "padding: 6px 10px": 1,
     "min-height: 32px": 1,

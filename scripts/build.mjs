@@ -47,7 +47,7 @@ ${darkVars.map((l) => `  ${l}`).join("\n")}
 );
 
 // ---- Component previews: each preview.html inside a page that loads the tokens and the bundle. ----
-const FONTS = `<link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin><link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&amp;family=JetBrains+Mono:wght@400&amp;display=swap">`;
+const FONTS = `<link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin><link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=IBM+Plex+Sans:wght@400;500;600;700&amp;family=JetBrains+Mono:wght@400&amp;display=swap">`;
 const components = readdirSync("agent-ui/components", { withFileTypes: true })
 	.filter((d) => d.isDirectory())
 	.map((d) => d.name)
@@ -208,7 +208,7 @@ for (const m of MASCOTS) {
 }
 const lp = await browser.newPage({ viewport: { width: 2460, height: 1040 }, deviceScaleFactor: 2 });
 await lp.setContent(
-	`<body style="margin:0;background:#fff;display:grid;grid-template-columns:repeat(7,300px);gap:24px 40px;padding:48px 60px;font:600 22px Inter,system-ui,sans-serif;color:#0d0d0d">${MASCOTS.map((m) => `<div style="text-align:center"><div style="width:300px;height:370px">${svg(m, `L${m.id}`)}</div>${m.name}<div style="font-weight:400;font-size:16px;color:#5d5d5d;margin-top:4px">${m.role}</div></div>`).join("")}</body>`,
+	`<body style="margin:0;background:#fff;display:grid;grid-template-columns:repeat(7,300px);gap:24px 40px;padding:48px 60px;font:600 22px 'IBM Plex Sans',system-ui,sans-serif;color:#0d0d0d">${MASCOTS.map((m) => `<div style="text-align:center"><div style="width:300px;height:370px">${svg(m, `L${m.id}`)}</div>${m.name}<div style="font-weight:400;font-size:16px;color:#5d5d5d;margin-top:4px">${m.role}</div></div>`).join("")}</body>`,
 );
 await lp.screenshot({ path: "mascots/lineup.png" });
 await lp.screenshot({ path: "mascots/lineup.jpg", type: "jpeg", quality: 90 });
@@ -405,12 +405,12 @@ const page = `<!doctype html>
 <link rel="apple-touch-icon" href="logo/apple-touch-icon.png">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&amp;family=JetBrains+Mono:wght@400&amp;family=Newsreader:opsz,wght@6..72,400&amp;family=Fredoka:wght@500;600&amp;family=DM+Sans:wght@400;500;600&amp;display=swap">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=IBM+Plex+Sans:wght@400;500;600;700&amp;family=JetBrains+Mono:wght@400&amp;family=Newsreader:opsz,wght@6..72,400&amp;family=Fredoka:wght@500;600&amp;family=DM+Sans:wght@400;500;600&amp;display=swap">
 <style>
 :root{--bg:#f9f9f9;--side:#fcfcfc;--surface:#fff;--ink:#0d0d0d;--muted:#5d5d5d;--faint:#8f8f8f;--line:rgba(13,13,13,.09);--accent:#0169cc;--soft:#f3f3f3;--hover:rgba(13,13,13,.05);--active:rgba(13,13,13,.09)}
 /* Layout: a 264px side menu and one view at a time on a white sheet. Under 860px the menu is a drawer. */
 *{box-sizing:border-box}
-body{margin:0;background:var(--bg);color:var(--ink);font:400 14px/1.55 Inter,ui-sans-serif,system-ui,sans-serif;-webkit-font-smoothing:antialiased}
+body{margin:0;background:var(--bg);color:var(--ink);font:400 14px/1.55 "IBM Plex Sans",ui-sans-serif,system-ui,sans-serif;-webkit-font-smoothing:antialiased}
 a{color:var(--accent)}
 :focus-visible{outline:2px solid var(--accent);outline-offset:2px;border-radius:6px}
 h1:focus{outline:0}
