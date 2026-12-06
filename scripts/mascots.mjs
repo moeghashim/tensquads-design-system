@@ -5,7 +5,7 @@ import { mascotDrawing } from "./squadmates/index.ts";
 export const MASCOTS = [
   { id: "master", name: "Petra", role: "Master", place: "Petra, Jordan", colour: "Rose sandstone",
     p: { light:"#FBD8D0", base:"#EBA196", deep:"#C9746A", limb:"#E3958A" },
-    shape: "An arched doorway with a round finial, like the Treasury carved into the rock at Petra.",
+    shape: "A smooth sandstone pebble with wavy rose bands and a round finial on top, like the rock that Petra is carved from.",
     why: "Petra opens the door to every job. It takes the request and hands each part to the right squadmate.",
     pose: "Waves the team in." },
   { id: "orders", name: "Pisa", role: "Orders", place: "Pisa, Italy", colour: "Marble blue",
