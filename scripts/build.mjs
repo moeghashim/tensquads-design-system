@@ -1,8 +1,8 @@
 // Builds every generated file in this repository from scripts/mascots.mjs and agent-ui/.
 // Run it from the repository root: npm run build
-import { existsSync, mkdirSync, readdirSync, readFileSync, rmSync, writeFileSync } from "node:fs";
+import { copyFileSync, existsSync, mkdirSync, readdirSync, readFileSync, rmSync, writeFileSync } from "node:fs";
 import { createRequire } from "node:module";
-import { logoSvg, wordmarkSvg } from "./logo.mjs";
+import { appIconSvg, logoSvg, wordmarkSvg } from "./logo.mjs";
 import { MASCOTS, svg } from "./mascots.mjs";
 import { AGENT_LOOP_STATES, SQUADMATE_CSS, SQUADMATES, squadmateMarkup } from "./squadmates/index.ts";
 
@@ -126,7 +126,7 @@ const md = (text, base = 3) => {
 const CARD_CSS = `.mcard-wrap{container-type:inline-size}
 .mcard{min-height:150cqw;box-sizing:border-box;padding:8cqw;background:#fff;color:#1E2229;font-family:'DM Sans',system-ui,sans-serif;display:flex;flex-direction:column;gap:4cqw}
 .mcard-art{height:63.3cqw;border-radius:4.67cqw;background:#EEF0F3;display:flex;align-items:center;justify-content:center}
-.mcard-art svg{width:50cqw;height:61.7cqw}
+.mcard-art svg,.mcard-art img{width:50cqw;height:61.7cqw;object-fit:contain;display:block}
 .mcard-head{display:flex;justify-content:space-between;align-items:flex-end;gap:3cqw}
 .mcard-name{margin:0;font-family:'Fredoka','DM Sans',system-ui,sans-serif;font-weight:600;font-size:7.33cqw;line-height:1.15}
 .mcard-role{font-size:3cqw;color:#5A616C;margin-top:.67cqw}
@@ -136,8 +136,30 @@ const CARD_CSS = `.mcard-wrap{container-type:inline-size}
 .mcard-text{font-size:2.83cqw;line-height:1.5}
 .mcard-pair{display:flex;gap:5.33cqw}`;
 const CARD_FONTS = `<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Fredoka:wght@500;600&amp;family=DM+Sans:wght@400;500;600&amp;display=swap">`;
-const card = (m, k) => `<div class="mcard-wrap"><article class="mcard" aria-label="${m.name} mascot card">
-<div class="mcard-art">${svg(m, k)}</div>
+const pngSize = (file) => {
+	const buf = readFileSync(file);
+	return { width: buf.readUInt32BE(16), height: buf.readUInt32BE(20) };
+};
+const pngDataUri = (file) => `data:image/png;base64,${readFileSync(file).toString("base64")}`;
+const portraitMeta = new Map(
+	MASCOTS.map((m) => {
+		const s = slug(m);
+		const master = `mascots/portraits/${s}.png`;
+		const size = pngSize(master);
+		return [
+			m.id,
+			{
+				master,
+				web320: `mascots/portraits/web/${s}-320.webp`,
+				web640: `mascots/portraits/web/${s}-640.webp`,
+				size,
+				web640Height: Math.round((640 * size.height) / size.width),
+			},
+		];
+	}),
+);
+const card = (m, imgSrc, { width, height } = {}) => `<div class="mcard-wrap"><article class="mcard" aria-label="${m.name} mascot card">
+<div class="mcard-art"><img src="${imgSrc}" alt="${m.name}"${width && height ? ` width="${width}" height="${height}"` : ""}></div>
 <div class="mcard-head"><div><h3 class="mcard-name">${m.name}</h3><div class="mcard-role">${m.role === "Master" ? "The master" : m.role}</div></div>
 <div class="mcard-sw" aria-hidden="true">${["light", "base", "deep"].map((s) => `<span style="background:${m.p[s]}"></span>`).join("")}</div></div>
 <div class="mcard-row"><div class="mcard-label">Shape</div><div class="mcard-text">${m.shape}</div></div>
@@ -149,18 +171,30 @@ const card = (m, k) => `<div class="mcard-wrap"><article class="mcard" aria-labe
 writeFileSync(
 	"mascots/mascots.json",
 	`${JSON.stringify(
-		MASCOTS.map((m) => ({
-			id: m.id,
-			name: m.name,
-			role: m.role,
-			namedAfter: m.place,
-			colourName: m.colour,
-			palette: m.p,
-			shape: m.shape,
-			why: m.why,
-			pose: m.pose,
-			files: { svg: `mascots/svg/${slug(m)}.svg`, png: `mascots/png/${slug(m)}.png`, jpeg: `mascots/jpeg/${slug(m)}.jpg`, cardPng: `mascots/cards/png/${slug(m)}.png`, cardJpeg: `mascots/cards/jpeg/${slug(m)}.jpg` },
-		})),
+		MASCOTS.map((m) => {
+			const pm = portraitMeta.get(m.id);
+			return {
+				id: m.id,
+				name: m.name,
+				role: m.role,
+				namedAfter: m.place,
+				colourName: m.colour,
+				palette: m.p,
+				shape: m.shape,
+				why: m.why,
+				pose: m.pose,
+				files: {
+					svg: `mascots/svg/${slug(m)}.svg`,
+					png: `mascots/png/${slug(m)}.png`,
+					jpeg: `mascots/jpeg/${slug(m)}.jpg`,
+					cardPng: `mascots/cards/png/${slug(m)}.png`,
+					cardJpeg: `mascots/cards/jpeg/${slug(m)}.jpg`,
+					portrait: pm.master,
+					portraitWeb: { 320: pm.web320, 640: pm.web640 },
+					portraitSize: pm.size,
+				},
+			};
+		}),
 		null,
 		2,
 	)}\n`,
@@ -176,31 +210,50 @@ for (const m of SQUADMATES) for (const [st] of STATES) writeFileSync(`mascots/av
 mkdirSync("logo", { recursive: true });
 writeFileSync("logo/logo.svg", `<?xml version="1.0" encoding="UTF-8"?>\n${logoSvg({ size: 64 })}\n`);
 writeFileSync("logo/logo-dark.svg", `<?xml version="1.0" encoding="UTF-8"?>\n${logoSvg({ size: 64, dark: true })}\n`);
-writeFileSync("logo/favicon.svg", `${logoSvg({ size: 32 })}\n`);
+writeFileSync("logo/logo-mono.svg", `<?xml version="1.0" encoding="UTF-8"?>\n${logoSvg({ size: 64, variant: "mono" })}\n`);
+writeFileSync("logo/logo-mono-reversed.svg", `<?xml version="1.0" encoding="UTF-8"?>\n${logoSvg({ size: 64, variant: "mono-reversed" })}\n`);
 writeFileSync("logo/wordmark.svg", `<?xml version="1.0" encoding="UTF-8"?>\n${wordmarkSvg({ height: 64 })}\n`);
 writeFileSync("logo/wordmark-dark.svg", `<?xml version="1.0" encoding="UTF-8"?>\n${wordmarkSvg({ height: 64, dark: true })}\n`);
+writeFileSync("logo/wordmark-mono.svg", `<?xml version="1.0" encoding="UTF-8"?>\n${wordmarkSvg({ height: 64, variant: "mono" })}\n`);
+writeFileSync("logo/wordmark-mono-reversed.svg", `<?xml version="1.0" encoding="UTF-8"?>\n${wordmarkSvg({ height: 64, variant: "mono-reversed" })}\n`);
+writeFileSync("logo/app-icon.svg", `<?xml version="1.0" encoding="UTF-8"?>\n${appIconSvg({ size: 128 })}\n`);
+writeFileSync("logo/favicon.svg", `${appIconSvg({ size: 32 })}\n`);
+copyFileSync("logo/source/app-icon-512.png", "logo/app-icon-512.png");
+copyFileSync("logo/source/favicon-32.png", "logo/favicon-32.png");
+copyFileSync("logo/source/favicon-16.png", "logo/favicon-16.png");
 const browser = await chromium.launch();
 const lg = await browser.newPage({ viewport: { width: 512, height: 512 } });
-for (const [file, px, dark] of [["logo/logo-512.png", 512, false], ["logo/logo-dark-512.png", 512, true], ["logo/apple-touch-icon.png", 180, false], ["logo/favicon-32.png", 32, false]]) {
+for (const [file, px, markup] of [
+	["logo/logo-512.png", 512, logoSvg({ size: 512 })],
+	["logo/logo-dark-512.png", 512, logoSvg({ size: 512, dark: true })],
+	["logo/apple-touch-icon.png", 180, appIconSvg({ size: 180 })],
+]) {
 	await lg.setViewportSize({ width: px, height: px });
-	await lg.setContent(`<body style="margin:0;background:transparent">${logoSvg({ size: px, dark })}</body>`);
+	await lg.setContent(`<body style="margin:0;background:transparent">${markup}</body>`);
 	await lg.screenshot({ path: file, omitBackground: true });
 }
-for (const [file, dark] of [["logo/wordmark-1024.png", false], ["logo/wordmark-dark-1024.png", true]]) {
-	await lg.setViewportSize({ width: 1024, height: 234 });
-	await lg.setContent(`<body style="margin:0;background:transparent">${wordmarkSvg({ height: 234, dark })}</body>`);
+const wm1024Height = Math.round((1024 * 112) / 475);
+for (const [file, dark] of [
+	["logo/wordmark-1024.png", false],
+	["logo/wordmark-dark-1024.png", true],
+]) {
+	await lg.setViewportSize({ width: 1024, height: wm1024Height });
+	await lg.setContent(`<body style="margin:0;background:transparent">${wordmarkSvg({ width: 1024, dark })}</body>`);
 	await lg.screenshot({ path: file, omitBackground: true });
 }
 const p = await browser.newPage({ viewport: { width: 600, height: 740 }, deviceScaleFactor: 2 });
 for (const m of MASCOTS) {
-	await p.setContent(`<body style="margin:0;background:transparent">${svg(m, m.id, true)}</body>`);
+	const dataUri = pngDataUri(portraitMeta.get(m.id).master);
+	const img = `<img src="${dataUri}" alt="${m.name}" style="width:100%;height:100%;object-fit:contain;display:block">`;
+	await p.setContent(`<body style="margin:0;width:600px;height:740px;display:flex;align-items:center;justify-content:center;background:transparent">${img}</body>`);
 	await p.screenshot({ path: `mascots/png/${slug(m)}.png`, omitBackground: true });
-	await p.setContent(`<body style="margin:0;background:#fff">${svg(m, m.id, true)}</body>`);
+	await p.setContent(`<body style="margin:0;width:600px;height:740px;display:flex;align-items:center;justify-content:center;background:#fff">${img}</body>`);
 	await p.screenshot({ path: `mascots/jpeg/${slug(m)}.jpg`, type: "jpeg", quality: 92 });
 }
 const cp = await browser.newPage({ viewport: { width: 600, height: 900 }, deviceScaleFactor: 2 });
 for (const m of MASCOTS) {
-	await cp.setContent(`<html><head>${CARD_FONTS}<style>body{margin:0}${CARD_CSS}</style></head><body>${card(m, `c${m.id}`)}</body></html>`, { waitUntil: "networkidle" });
+	const dataUri = pngDataUri(portraitMeta.get(m.id).master);
+	await cp.setContent(`<html><head>${CARD_FONTS}<style>body{margin:0}${CARD_CSS}</style></head><body>${card(m, dataUri)}</body></html>`, { waitUntil: "networkidle" });
 	await cp.evaluate(() => document.fonts.ready);
 	const el = await cp.$(".mcard");
 	await el.screenshot({ path: `mascots/cards/png/${slug(m)}.png` });
@@ -208,7 +261,7 @@ for (const m of MASCOTS) {
 }
 const lp = await browser.newPage({ viewport: { width: 2460, height: 1040 }, deviceScaleFactor: 2 });
 await lp.setContent(
-	`<body style="margin:0;background:#fff;display:grid;grid-template-columns:repeat(7,300px);gap:24px 40px;padding:48px 60px;font:600 22px 'IBM Plex Sans',system-ui,sans-serif;color:#0d0d0d">${MASCOTS.map((m) => `<div style="text-align:center"><div style="width:300px;height:370px">${svg(m, `L${m.id}`)}</div>${m.name}<div style="font-weight:400;font-size:16px;color:#5d5d5d;margin-top:4px">${m.role}</div></div>`).join("")}</body>`,
+	`<body style="margin:0;background:#fff;display:grid;grid-template-columns:repeat(7,300px);gap:24px 40px;padding:48px 60px;font:600 22px 'IBM Plex Sans',system-ui,sans-serif;color:#0d0d0d">${MASCOTS.map((m) => `<div style="text-align:center"><div style="width:300px;height:370px;display:flex;align-items:center;justify-content:center"><img src="${pngDataUri(portraitMeta.get(m.id).master)}" alt="${m.name}" style="width:100%;height:100%;object-fit:contain;display:block"></div>${m.name}<div style="font-weight:400;font-size:16px;color:#5d5d5d;margin-top:4px">${m.role}</div></div>`).join("")}</body>`,
 );
 await lp.screenshot({ path: "mascots/lineup.png" });
 await lp.screenshot({ path: "mascots/lineup.jpg", type: "jpeg", quality: 90 });
@@ -328,10 +381,10 @@ const compNav = groups
 	.map((g) => `<li class="sub-h">${esc(g)}</li>${inGroup(g).map((c) => `<li><a href="#components/${c.name}" data-q="${esc(`${c.name} ${c.group}`)}">${c.name}</a></li>`).join("")}`)
 	.join("");
 
-const cards = MASCOTS.map(
-	(m) =>
-		`<div class="mc">${card(m, `p${m.id}`)}<p class="dl"><a href="mascots/svg/${slug(m)}.svg">SVG</a><a href="mascots/png/${slug(m)}.png">PNG</a><a href="mascots/jpeg/${slug(m)}.jpg">JPEG</a><a href="mascots/cards/png/${slug(m)}.png">Card PNG</a><a href="mascots/cards/jpeg/${slug(m)}.jpg">Card JPEG</a></p></div>`,
-).join("\n");
+const cards = MASCOTS.map((m) => {
+	const pm = portraitMeta.get(m.id);
+	return `<div class="mc">${card(m, pm.web640, { width: 640, height: pm.web640Height })}<p class="dl"><a href="${pm.master}">Portrait PNG</a><a href="mascots/svg/${slug(m)}.svg">SVG</a><a href="mascots/png/${slug(m)}.png">PNG</a><a href="mascots/jpeg/${slug(m)}.jpg">JPEG</a><a href="mascots/cards/png/${slug(m)}.png">Card PNG</a><a href="mascots/cards/jpeg/${slug(m)}.jpg">Card JPEG</a></p></div>`;
+}).join("\n");
 const readme = readFileSync("agent-ui/README.md", "utf8").replace(/^# .*\n/, "");
 const dataDisplay = readFileSync("agent-ui/data-display.md", "utf8").replace(/^# .*\n/, "");
 const typeCount = tokens.type.groups.reduce((n, g) => n + g.styles.length, 0);
@@ -364,9 +417,9 @@ const stateView = `${SQUADMATE_CSS}<div class="box"><table class="states"><thead
 
 const logoView = `<div class="logos-grid"><div class="lg light">${wordmarkSvg({ height: 56 })}</div><div class="lg dark">${wordmarkSvg({ height: 56, dark: true })}</div></div>
 <div class="logos-grid" style="margin-top:20px"><div class="lg light">${logoSvg({ size: 128 })}</div><div class="lg dark">${logoSvg({ size: 128, dark: true })}</div></div>
-<div class="lg-sizes"><span class="lg-nav">${wordmarkSvg({ height: 24, label: "" })}</span><span>${logoSvg({ size: 32 })}${logoSvg({ size: 16 })} favicon 32 and 16</span></div>
-<p class="dl" style="margin:20px 0"><a href="logo/wordmark.svg">Wordmark SVG</a><a href="logo/wordmark-dark.svg">Wordmark SVG, dark background</a><a href="logo/wordmark-1024.png">Wordmark PNG</a><a href="logo/wordmark-dark-1024.png">Wordmark PNG, dark background</a><a href="logo/logo.svg">Mark SVG</a><a href="logo/logo-dark.svg">Mark SVG, dark background</a><a href="logo/logo-512.png">Mark PNG 512</a><a href="logo/logo-dark-512.png">Mark PNG 512, dark background</a><a href="logo/favicon.svg">Favicon SVG</a><a href="logo/favicon-32.png">Favicon PNG 32</a><a href="logo/apple-touch-icon.png">Apple touch icon 180</a></p>
-<div class="prose"><p><strong>Do</strong>: use the wordmark wherever the name fits: the site header, documents, the app's top bar. Use the near-black ink on light backgrounds and the white ink on dark ones. Use the mark on its tile only where a square is needed: the favicon, the app icon, an avatar. <strong>Do not</strong>: recolour the coral figure, separate the figure from the ring inside the wordmark, set the name in another font, or put a mascot in place of the logo.</p><p>The source drawing is <code>scripts/logo-source.svg</code>; the drawing code is in <code>scripts/logo.mjs</code>.</p></div>`;
+<div class="lg-sizes"><span class="lg-nav">${wordmarkSvg({ height: 24, label: "" })}</span><span>${appIconSvg({ size: 64 })} app icon</span><span>${appIconSvg({ size: 32, label: "" })}${appIconSvg({ size: 16, label: "" })} favicon 32 and 16</span></div>
+<p class="dl" style="margin:20px 0"><a href="logo/wordmark.svg">Wordmark SVG</a><a href="logo/wordmark-dark.svg">Wordmark SVG, dark</a><a href="logo/wordmark-mono.svg">Wordmark SVG, mono</a><a href="logo/wordmark-mono-reversed.svg">Wordmark SVG, mono reversed</a><a href="logo/wordmark-1024.png">Wordmark PNG 1024</a><a href="logo/wordmark-dark-1024.png">Wordmark PNG 1024, dark</a><a href="logo/logo.svg">Mark SVG</a><a href="logo/logo-dark.svg">Mark SVG, dark</a><a href="logo/logo-mono.svg">Mark SVG, mono</a><a href="logo/logo-mono-reversed.svg">Mark SVG, mono reversed</a><a href="logo/logo-512.png">Mark PNG 512</a><a href="logo/logo-dark-512.png">Mark PNG 512, dark</a><a href="logo/app-icon.svg">App icon SVG</a><a href="logo/app-icon-512.png">App icon PNG 512</a><a href="logo/favicon.svg">Favicon SVG</a><a href="logo/favicon-32.png">Favicon PNG 32</a><a href="logo/favicon-16.png">Favicon PNG 16</a><a href="logo/apple-touch-icon.png">Apple touch icon 180</a></p>
+<div class="prose"><p><strong>Do</strong>: use the lowercase wordmark lockup wherever the name fits, such as the site header, documents and the app's top bar. Use the charcoal and coral artwork on light surfaces and the warm ivory and light coral artwork on dark surfaces. Use the standalone Signal mark (the coral figure and the ring) when a compact mark is needed. Use the app icon (the charcoal rounded-square tile) for favicons, app icons and avatars. <strong>Do not</strong>: recolour the coral figure, separate the figure from the ring inside the wordmark, set the name in another font, change the app icon tile colour, or put a mascot in place of the logo.</p><p>The outlined SVG masters are in <code>logo/source/</code>; the build module is <code>scripts/logo.mjs</code>.</p></div>`;
 
 const VIEWS = [
 	["overview", "Overview"],
@@ -402,6 +455,8 @@ const page = `<!doctype html>
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>tensquads design system</title>
 <link rel="icon" href="logo/favicon.svg" type="image/svg+xml">
+<link rel="icon" href="logo/favicon-32.png" type="image/png" sizes="32x32">
+<link rel="icon" href="logo/favicon-16.png" type="image/png" sizes="16x16">
 <link rel="apple-touch-icon" href="logo/apple-touch-icon.png">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
@@ -552,13 +607,13 @@ ${compViews}
 ${view(
 	"logo",
 	"Logo",
-	"The wordmark: a coral figure, a ring and the name tensquads. The figure and the ring also form the square mark for icons. The logo is not a mascot. Petra is an agent, not the brand.",
+	"The Signal logo: a coral figure, a rounded ring and the lowercase wordmark tensquads. The figure and ring form the standalone mark, and sit on a charcoal rounded-square tile for the app icon and favicons. The logo is not a mascot. Petra is an agent, not the brand.",
 	logoView,
 )}
 ${view(
 	"mascots",
 	"Mascots",
-	"One clay toy character for each agent. Each body takes its shape from the place the agent is named after. Every mascot has the same soft studio light, big glossy brown eyes, a round nose and scuffed lace-up boots. Each mascot comes as SVG, PNG with a clear background and JPEG with a white background.",
+	"One clay collectible character for each agent. Each body takes its shape from the place the agent is named after. The v2 portraits are the static hero artwork; the SVG drawings remain the source for motion, states and small avatars.",
 	`<div class="mascots">${cards}</div>`,
 )}
 ${view("states", "Mascot states", "Each mascot in each Agent loop state. The eyes show what the agent is doing now. A badge shows the states a person must see.", stateView)}
