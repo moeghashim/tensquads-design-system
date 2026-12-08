@@ -1,6 +1,6 @@
 // Builds every generated file in this repository from scripts/mascots.mjs and agent-ui/.
 // Run it from the repository root: npm run build
-import { copyFileSync, existsSync, mkdirSync, readdirSync, readFileSync, rmSync, writeFileSync } from "node:fs";
+import { copyFileSync, existsSync, mkdirSync, readdirSync, readFileSync, rmSync, statSync, writeFileSync } from "node:fs";
 import { createRequire } from "node:module";
 import { appIconSvg, logoSvg, wordmarkSvg } from "./logo.mjs";
 import { MASCOTS, svg } from "./mascots.mjs";
@@ -381,9 +381,23 @@ const compNav = groups
 	.map((g) => `<li class="sub-h">${esc(g)}</li>${inGroup(g).map((c) => `<li><a href="#components/${c.name}" data-q="${esc(`${c.name} ${c.group}`)}">${c.name}</a></li>`).join("")}`)
 	.join("");
 
+const fmtSize = (file) => {
+	const bytes = statSync(file).size;
+	if (bytes >= 1024 * 1024) return `${(bytes / (1024 * 1024)).toFixed(1)} MB`;
+	return `${Math.max(1, Math.round(bytes / 1024))} KB`;
+};
+const dlLink = (href, label) => `<a href="${href}">${esc(label)} · ${fmtSize(href)}</a>`;
 const cards = MASCOTS.map((m) => {
 	const pm = portraitMeta.get(m.id);
-	return `<div class="mc">${card(m, pm.web640, { width: 640, height: pm.web640Height })}<p class="dl"><a href="${pm.master}">Portrait PNG</a><a href="mascots/svg/${slug(m)}.svg">SVG</a><a href="mascots/png/${slug(m)}.png">PNG</a><a href="mascots/jpeg/${slug(m)}.jpg">JPEG</a><a href="mascots/cards/png/${slug(m)}.png">Card PNG</a><a href="mascots/cards/jpeg/${slug(m)}.jpg">Card JPEG</a></p></div>`;
+	return `<div class="mc">${card(m, pm.web640, { width: 640, height: pm.web640Height })}<p class="dl">${[
+		dlLink(pm.web640, "Portrait WebP"),
+		dlLink(pm.master, "Portrait PNG"),
+		dlLink(`mascots/svg/${slug(m)}.svg`, "SVG"),
+		dlLink(`mascots/png/${slug(m)}.png`, "PNG"),
+		dlLink(`mascots/jpeg/${slug(m)}.jpg`, "JPEG"),
+		dlLink(`mascots/cards/png/${slug(m)}.png`, "Card PNG"),
+		dlLink(`mascots/cards/jpeg/${slug(m)}.jpg`, "Card JPEG"),
+	].join("")}</p></div>`;
 }).join("\n");
 const readme = readFileSync("agent-ui/README.md", "utf8").replace(/^# .*\n/, "");
 const dataDisplay = readFileSync("agent-ui/data-display.md", "utf8").replace(/^# .*\n/, "");
@@ -409,7 +423,7 @@ const screenIndex = `<div class="box"><table class="links"><thead><tr><th>Screen
 const screenViews = SCREENS.map((x) => subView("screens", "Screens", x.id, x.title, `<code>screens/${x.file}</code> · ${x.w} × ${x.h} · <a href="screens/inventory/${x.id}.json">Inventory</a>`, `screens/${x.file}`, scaled(`screens/${x.file}`, x.title, x.w, x.h))).join("\n");
 const pageIndex = `<div class="box"><table class="links"><tbody>${PAGES.map((x) => `<tr><td class="name"><a href="#pages/${x.id}">${esc(x.title)}</a></td><td class="muted">${esc(x.note)}</td></tr>`).join("")}</tbody></table></div>`;
 const dir = (x) => x.file.slice(0, x.file.lastIndexOf("/") + 1);
-const pageViews = PAGES.map((x) => subView("pages", "Pages", x.id, x.title, esc(x.note), x.file, `<p class="dl" style="margin-bottom:16px">${x.shots.map(([f, l]) => `<a href="${dir(x)}${f}">${esc(l)}</a>`).join("")}</p>${scaled(x.file, x.title, x.w, x.h)}`)).join("\n");
+const pageViews = PAGES.map((x) => subView("pages", "Pages", x.id, x.title, esc(x.note), x.file, `<p class="dl" style="margin-bottom:16px">${x.shots.map(([f, l]) => dlLink(`${dir(x)}${f}`, l)).join("")}</p>${scaled(x.file, x.title, x.w, x.h)}`)).join("\n");
 const stateHead = `<tr><th></th>${STATES.map(([, l, h]) => `<th>${esc(l)}<small class="block">${esc(h)}</small></th>`).join("")}</tr>`;
 const stateRows = SQUADMATES.map((m) => `<tr><td class="who"><b>${m.name}</b><small class="block">${esc(m.role)}</small></td>${STATES.map(([st]) => `<td><a href="mascots/states/${mateName(m.id)}-${st}.svg" aria-label="${m.name}, ${st}">${squadmateMarkup(m.id, st, 64)}</a></td>`).join("")}</tr>`).join("");
 const stateView = `${SQUADMATE_CSS}<div class="box"><table class="states"><thead>${stateHead}</thead><tbody>${stateRows}</tbody></table></div>
@@ -418,7 +432,26 @@ const stateView = `${SQUADMATE_CSS}<div class="box"><table class="states"><thead
 const logoView = `<div class="logos-grid"><div class="lg light">${wordmarkSvg({ height: 56 })}</div><div class="lg dark">${wordmarkSvg({ height: 56, dark: true })}</div></div>
 <div class="logos-grid" style="margin-top:20px"><div class="lg light">${logoSvg({ size: 128 })}</div><div class="lg dark">${logoSvg({ size: 128, dark: true })}</div></div>
 <div class="lg-sizes"><span class="lg-nav">${wordmarkSvg({ height: 24, label: "" })}</span><span>${appIconSvg({ size: 64 })} app icon</span><span>${appIconSvg({ size: 32, label: "" })}${appIconSvg({ size: 16, label: "" })} favicon 32 and 16</span></div>
-<p class="dl" style="margin:20px 0"><a href="logo/wordmark.svg">Wordmark SVG</a><a href="logo/wordmark-dark.svg">Wordmark SVG, dark</a><a href="logo/wordmark-mono.svg">Wordmark SVG, mono</a><a href="logo/wordmark-mono-reversed.svg">Wordmark SVG, mono reversed</a><a href="logo/wordmark-1024.png">Wordmark PNG 1024</a><a href="logo/wordmark-dark-1024.png">Wordmark PNG 1024, dark</a><a href="logo/logo.svg">Mark SVG</a><a href="logo/logo-dark.svg">Mark SVG, dark</a><a href="logo/logo-mono.svg">Mark SVG, mono</a><a href="logo/logo-mono-reversed.svg">Mark SVG, mono reversed</a><a href="logo/logo-512.png">Mark PNG 512</a><a href="logo/logo-dark-512.png">Mark PNG 512, dark</a><a href="logo/app-icon.svg">App icon SVG</a><a href="logo/app-icon-512.png">App icon PNG 512</a><a href="logo/favicon.svg">Favicon SVG</a><a href="logo/favicon-32.png">Favicon PNG 32</a><a href="logo/favicon-16.png">Favicon PNG 16</a><a href="logo/apple-touch-icon.png">Apple touch icon 180</a></p>
+<p class="dl" style="margin:20px 0">${[
+	["logo/wordmark.svg", "Wordmark SVG"],
+	["logo/wordmark-dark.svg", "Wordmark SVG, dark"],
+	["logo/wordmark-mono.svg", "Wordmark SVG, mono"],
+	["logo/wordmark-mono-reversed.svg", "Wordmark SVG, mono reversed"],
+	["logo/wordmark-1024.png", "Wordmark PNG 1024"],
+	["logo/wordmark-dark-1024.png", "Wordmark PNG 1024, dark"],
+	["logo/logo.svg", "Mark SVG"],
+	["logo/logo-dark.svg", "Mark SVG, dark"],
+	["logo/logo-mono.svg", "Mark SVG, mono"],
+	["logo/logo-mono-reversed.svg", "Mark SVG, mono reversed"],
+	["logo/logo-512.png", "Mark PNG 512"],
+	["logo/logo-dark-512.png", "Mark PNG 512, dark"],
+	["logo/app-icon.svg", "App icon SVG"],
+	["logo/app-icon-512.png", "App icon PNG 512"],
+	["logo/favicon.svg", "Favicon SVG"],
+	["logo/favicon-32.png", "Favicon PNG 32"],
+	["logo/favicon-16.png", "Favicon PNG 16"],
+	["logo/apple-touch-icon.png", "Apple touch icon 180"],
+].map(([href, label]) => dlLink(href, label)).join("")}</p>
 <div class="prose"><p><strong>Do</strong>: use the lowercase wordmark lockup wherever the name fits, such as the site header, documents and the app's top bar. Use the charcoal and coral artwork on light surfaces and the warm ivory and light coral artwork on dark surfaces. Use the standalone Signal mark (the coral figure and the ring) when a compact mark is needed. Use the app icon (the charcoal rounded-square tile) for favicons, app icons and avatars. <strong>Do not</strong>: recolour the coral figure, separate the figure from the ring inside the wordmark, set the name in another font, change the app icon tile colour, or put a mascot in place of the logo.</p><p>The outlined SVG masters are in <code>logo/source/</code>; the build module is <code>scripts/logo.mjs</code>.</p></div>`;
 
 const VIEWS = [
