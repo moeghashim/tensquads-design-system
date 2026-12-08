@@ -152,6 +152,17 @@ const portraitMeta = new Map(
 				master,
 				web320: `mascots/portraits/web/${s}-320.webp`,
 				web640: `mascots/portraits/web/${s}-640.webp`,
+				avatar: {
+					bust: {
+						64: `mascots/portraits/avatar/${s}-bust-64.webp`,
+						128: `mascots/portraits/avatar/${s}-bust-128.webp`,
+					},
+					full: {
+						160: `mascots/portraits/avatar/${s}-full-160.webp`,
+						320: `mascots/portraits/avatar/${s}-full-320.webp`,
+					},
+				},
+				avatarCrop: m.crops.bust,
 				size,
 				web640Height: Math.round((640 * size.height) / size.width),
 			},
@@ -192,6 +203,8 @@ writeFileSync(
 					portrait: pm.master,
 					portraitWeb: { 320: pm.web320, 640: pm.web640 },
 					portraitSize: pm.size,
+					avatar: pm.avatar,
+					avatarCrop: pm.avatarCrop,
 				},
 			};
 		}),
@@ -391,6 +404,7 @@ const cards = MASCOTS.map((m) => {
 	const pm = portraitMeta.get(m.id);
 	return `<div class="mc">${card(m, pm.web640, { width: 640, height: pm.web640Height })}<p class="dl">${[
 		dlLink(pm.web640, "Portrait WebP"),
+		dlLink(pm.avatar.bust[128], "Avatar WebP"),
 		dlLink(pm.master, "Portrait PNG"),
 		dlLink(`mascots/svg/${slug(m)}.svg`, "SVG"),
 		dlLink(`mascots/png/${slug(m)}.png`, "PNG"),
