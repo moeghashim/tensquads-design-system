@@ -360,13 +360,24 @@ const shadowView = tokenTable(
 );
 // The easing curve, drawn in a 48 x 48 box. "ease" is cubic-bezier(0.25, 0.1, 0.25, 1).
 const curve = (v) => {
+	const p = (x, y) => `${(4 + x * 40).toFixed(1)} ${(44 - y * 40).toFixed(1)}`;
+	if (v.startsWith("linear(")) {
+		const nums = (v.match(/-?[\d.]+/g) ?? []).map(Number);
+		if (nums.length < 2) return "";
+		const pts = nums.map((y, i) => p(i / (nums.length - 1), y)).join(" L");
+		return `<svg class="curve" viewBox="0 0 48 48" width="48" height="48" aria-hidden="true"><path d="M${p(0, 0)} L${p(1, 1)}" stroke="var(--line)" fill="none"/><path d="M${pts}" stroke="var(--accent)" stroke-width="2" fill="none" stroke-linecap="round"/></svg>`;
+	}
 	const n = v === "ease" ? [0.25, 0.1, 0.25, 1] : (v.match(/-?[\d.]+/g) ?? []).map(Number);
 	if (n.length !== 4) return "";
-	const p = (x, y) => `${(4 + x * 40).toFixed(1)} ${(44 - y * 40).toFixed(1)}`;
 	return `<svg class="curve" viewBox="0 0 48 48" width="48" height="48" aria-hidden="true"><path d="M${p(0, 0)} L${p(1, 1)}" stroke="var(--line)" fill="none"/><path d="M${p(0, 0)} C${p(n[0], n[1])} ${p(n[2], n[3])} ${p(1, 1)}" stroke="var(--accent)" stroke-width="2" fill="none" stroke-linecap="round"/></svg>`;
 };
+const formatEasingValue = (v) => {
+	if (!v.startsWith("linear(")) return v;
+	const nums = v.match(/-?[\d.]+/g) ?? [];
+	return `linear(0, …, 1) (${nums.length} stops)`;
+};
 const track = (dur, ease) => `<span class="track" style="--d:${esc(dur)};--e:${esc(ease)}"><span></span></span>`;
-const easingView = tokenTable(["Name", "Value", "Curve", "Try it"], tokens.easing.tokens, (t) => `<td class="mono small">${esc(t.value)}</td><td>${curve(t.value)}</td><td class="wide">${track("600ms", t.value)}</td>`);
+const easingView = tokenTable(["Name", "Value", "Curve", "Try it"], tokens.easing.tokens, (t) => `<td class="mono small" title="${esc(t.value)}">${esc(formatEasingValue(t.value))}</td><td>${curve(t.value)}</td><td class="wide">${track("600ms", t.value)}</td>`);
 const durationView = tokenTable(["Name", "Value", "Try it"], tokens.duration.tokens, (t) => `<td class="mono">${esc(t.value)}</td><td class="wide">${track(t.value, "cubic-bezier(0.65, 0, 0.35, 1)")}</td>`);
 
 const ORDER = ["Actions", "Forms", "Canvas", "Panels", "Chrome", "Data display", "Pages"];
