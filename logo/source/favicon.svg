@@ -1,0 +1,5 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 128 128" role="img" aria-label="tensquads app icon"><title>tensquads app icon</title><rect width="128" height="128" rx="29" fill="#151515"/><g>
+    <path d="M24 112V56a40 40 0 0 1 80 0V112H88V56a24 24 0 0 0-48 0V112Z" fill="#FFF8F1"/>
+    <circle cx="64" cy="56" r="14" fill="#F2927D"/>
+    <path d="M48 112V92a16 16 0 0 1 32 0V112Z" fill="#F2927D"/>
+  </g></svg>

@@ -2,7 +2,7 @@
 // Run it from the repository root: npm run build
 import { copyFileSync, existsSync, mkdirSync, readdirSync, readFileSync, rmSync, statSync, writeFileSync } from "node:fs";
 import { createRequire } from "node:module";
-import { appIconSvg, logoSvg, wordmarkSvg } from "./logo.mjs";
+import { appIconSvg, faviconSvg, logoSvg, wordmarkSvg } from "./logo.mjs";
 import { MASCOTS, svg } from "./mascots.mjs";
 import { AGENT_LOOP_STATES, SQUADMATE_CSS, SQUADMATES, squadmateMarkup } from "./squadmates/index.ts";
 
@@ -230,22 +230,22 @@ writeFileSync("logo/wordmark-dark.svg", `<?xml version="1.0" encoding="UTF-8"?>\
 writeFileSync("logo/wordmark-mono.svg", `<?xml version="1.0" encoding="UTF-8"?>\n${wordmarkSvg({ height: 64, variant: "mono" })}\n`);
 writeFileSync("logo/wordmark-mono-reversed.svg", `<?xml version="1.0" encoding="UTF-8"?>\n${wordmarkSvg({ height: 64, variant: "mono-reversed" })}\n`);
 writeFileSync("logo/app-icon.svg", `<?xml version="1.0" encoding="UTF-8"?>\n${appIconSvg({ size: 128 })}\n`);
-writeFileSync("logo/favicon.svg", `${appIconSvg({ size: 32 })}\n`);
-copyFileSync("logo/source/app-icon-512.png", "logo/app-icon-512.png");
-copyFileSync("logo/source/favicon-32.png", "logo/favicon-32.png");
-copyFileSync("logo/source/favicon-16.png", "logo/favicon-16.png");
+writeFileSync("logo/favicon.svg", `${faviconSvg({ size: 32 })}\n`);
 const browser = await chromium.launch();
 const lg = await browser.newPage({ viewport: { width: 512, height: 512 } });
 for (const [file, px, markup] of [
 	["logo/logo-512.png", 512, logoSvg({ size: 512 })],
 	["logo/logo-dark-512.png", 512, logoSvg({ size: 512, dark: true })],
 	["logo/apple-touch-icon.png", 180, appIconSvg({ size: 180 })],
+	["logo/app-icon-512.png", 512, appIconSvg({ size: 512 })],
+	["logo/favicon-32.png", 32, faviconSvg({ size: 32 })],
+	["logo/favicon-16.png", 16, faviconSvg({ size: 16 })],
 ]) {
 	await lg.setViewportSize({ width: px, height: px });
 	await lg.setContent(`<body style="margin:0;background:transparent">${markup}</body>`);
 	await lg.screenshot({ path: file, omitBackground: true });
 }
-const wm1024Height = Math.round((1024 * 112) / 475);
+const wm1024Height = Math.round((1024 * 112) / 492);
 for (const [file, dark] of [
 	["logo/wordmark-1024.png", false],
 	["logo/wordmark-dark-1024.png", true],
@@ -292,7 +292,7 @@ const ICON = {
 	easing: '<circle cx="9" cy="9" r="6.5"/><path d="M9 2.5a6.5 6.5 0 0 0 0 13"/>',
 	duration: '<circle cx="9" cy="9.5" r="6"/><path d="M9 6.5v3l2 1.5M7 2h4"/>',
 	components: '<path d="M9 2.5 15 5.8v6.4L9 15.5 3 12.2V5.8zM3 5.8 9 9l6-3.2M9 9v6.5"/>',
-	logo: '<rect x="2.5" y="5" width="4.5" height="10" rx="2.25"/><circle cx="12.25" cy="10" r="3.75"/>',
+	logo: '<path d="M3 15.5V8.5a6 6 0 0 1 12 0v7M3 15.5h12"/><circle cx="9" cy="8.5" r="1.4"/><path d="M7 15.5V14a2 2 0 0 1 4 0v1.5"/>',
 	mascots: '<rect x="2.5" y="2.5" width="13" height="13" rx="3"/><circle cx="7" cy="8" r="1"/><circle cx="11.5" cy="8" r="2"/><path d="M6.5 12c1.5 1 3.5 1 5 0"/>',
 	screens: '<rect x="2.5" y="3.5" width="13" height="9.5" rx="1.5"/><path d="M6.5 15.5h5M9 13v2.5"/>',
 	pages: '<path d="M4.5 2.5h6l3 3v10h-9z"/><path d="M10.5 2.5v3h3M6.5 9h5M6.5 12h5"/>',
@@ -456,7 +456,7 @@ const stateView = `${SQUADMATE_CSS}<div class="box"><table class="states"><thead
 
 const logoView = `<div class="logos-grid"><div class="lg light">${wordmarkSvg({ height: 56 })}</div><div class="lg dark">${wordmarkSvg({ height: 56, dark: true })}</div></div>
 <div class="logos-grid" style="margin-top:20px"><div class="lg light">${logoSvg({ size: 128 })}</div><div class="lg dark">${logoSvg({ size: 128, dark: true })}</div></div>
-<div class="lg-sizes"><span class="lg-nav">${wordmarkSvg({ height: 24, label: "" })}</span><span>${appIconSvg({ size: 64 })} app icon</span><span>${appIconSvg({ size: 32, label: "" })}${appIconSvg({ size: 16, label: "" })} favicon 32 and 16</span></div>
+<div class="lg-sizes"><span class="lg-nav">${wordmarkSvg({ height: 24, label: "" })}</span><span>${appIconSvg({ size: 64 })} app icon</span><span>${faviconSvg({ size: 32, label: "" })}${faviconSvg({ size: 16, label: "" })} favicon 32 and 16</span></div>
 <p class="dl" style="margin:20px 0">${[
 	["logo/wordmark.svg", "Wordmark SVG"],
 	["logo/wordmark-dark.svg", "Wordmark SVG, dark"],
@@ -477,7 +477,7 @@ const logoView = `<div class="logos-grid"><div class="lg light">${wordmarkSvg({ 
 	["logo/favicon-16.png", "Favicon PNG 16"],
 	["logo/apple-touch-icon.png", "Apple touch icon 180"],
 ].map(([href, label]) => dlLink(href, label)).join("")}</p>
-<div class="prose"><p><strong>Do</strong>: use the lowercase wordmark lockup wherever the name fits, such as the site header, documents and the app's top bar. Use the charcoal and coral artwork on light surfaces and the warm ivory and light coral artwork on dark surfaces. Use the standalone Signal mark (the coral figure and the ring) when a compact mark is needed. Use the app icon (the charcoal rounded-square tile) for favicons, app icons and avatars. <strong>Do not</strong>: recolour the coral figure, separate the figure from the ring inside the wordmark, set the name in another font, change the app icon tile colour, or put a mascot in place of the logo.</p><p>The outlined SVG masters are in <code>logo/source/</code>; the build module is <code>scripts/logo.mjs</code>.</p></div>`;
+<div class="prose"><p><strong>Do</strong>: use the lowercase wordmark lockup wherever the name fits, such as the site header, documents and the app's top bar. Use the charcoal and coral artwork on light surfaces and the warm ivory and light coral artwork on dark surfaces. Use the standalone doorway mark (the arch and the coral figure) when a compact mark is needed. Use the app icon (the charcoal rounded-square tile) for favicons, app icons and avatars. <strong>Do not</strong>: recolour the coral figure, take the figure out of the arch, move the arch off the line of the letters, set the name in another font, change the app icon tile colour, or put a mascot in place of the logo.</p><p>The outlined SVG masters are in <code>logo/source/</code>; the build module is <code>scripts/logo.mjs</code>.</p></div>`;
 
 const VIEWS = [
 	["overview", "Overview"],
@@ -665,7 +665,7 @@ ${compViews}
 ${view(
 	"logo",
 	"Logo",
-	"The Signal logo: a coral figure, a rounded ring and the lowercase wordmark tensquads. The figure and ring form the standalone mark, and sit on a charcoal rounded-square tile for the app icon and favicons. The logo is not a mascot. Petra is an agent, not the brand.",
+	"The doorway logo: an arch with a coral figure standing in it, and the lowercase wordmark tensquads. The arch and the letters stand on one line. The arch and figure form the standalone mark, and sit on a charcoal rounded-square tile for the app icon and favicons. The logo is not a mascot. Petra is an agent, not the brand.",
 	logoView,
 )}
 ${view(
