@@ -1,17 +1,18 @@
-// The tensquads Signal logo: outlined SVG masters in logo/source/.
-// The mark is a coral figure ("1") and a rounded ring ("0").
-// The lockup pairs the mark with the lowercase "tensquads" wordmark.
+// The tensquads doorway logo: outlined SVG masters in logo/source/.
+// The mark is an arch with a coral figure standing in it.
+// The lockup pairs the mark with the lowercase "tensquads" wordmark. Both stand on one line.
+// The favicon has its own master: a simpler drawing on the pixel grid of a 16 px icon.
 // Build every public logo file from this module; do not edit generated files in logo/ by hand.
 import { readFileSync } from "node:fs";
 
 const readMaster = (file) => readFileSync(new URL(`../logo/source/${file}`, import.meta.url), "utf8").trim();
 
 const MASTERS = {
-	signal: {
-		light: readMaster("signal-light.svg"),
-		dark: readMaster("signal-dark.svg"),
-		mono: readMaster("signal-mono.svg"),
-		"mono-reversed": readMaster("signal-mono-reversed.svg"),
+	mark: {
+		light: readMaster("doorway-light.svg"),
+		dark: readMaster("doorway-dark.svg"),
+		mono: readMaster("doorway-mono.svg"),
+		"mono-reversed": readMaster("doorway-mono-reversed.svg"),
 	},
 	wordmark: {
 		light: readMaster("tensquads-light.svg"),
@@ -20,6 +21,7 @@ const MASTERS = {
 		"mono-reversed": readMaster("tensquads-mono-reversed.svg"),
 	},
 	appIcon: readMaster("app-icon.svg"),
+	favicon: readMaster("favicon.svg"),
 };
 
 export const INK = { light: "#151515", dark: "#FFF8F1" };
@@ -53,15 +55,15 @@ function viewBoxSize(source) {
 	return { w, h };
 }
 
-/** The standalone Signal mark. */
+/** The standalone doorway mark. */
 export function logoSvg({ size = 64, dark = false, variant, label } = {}) {
 	const key = variant ?? (dark ? "dark" : "light");
-	const source = MASTERS.signal[key];
+	const source = MASTERS.mark[key];
 	if (!source) throw new Error(`Unknown logo variant: ${key}`);
 	return sizeSvg(source, { width: size, height: size, label });
 }
 
-/** The full lockup (Signal mark + lowercase wordmark). Pass `height` or `width`; the other follows the viewBox. */
+/** The full lockup (doorway mark + lowercase wordmark). Pass `height` or `width`; the other follows the viewBox. */
 export function wordmarkSvg({ height, width, dark = false, variant, label } = {}) {
 	const key = variant ?? (dark ? "dark" : "light");
 	const source = MASTERS.wordmark[key];
@@ -82,4 +84,9 @@ export function wordmarkSvg({ height, width, dark = false, variant, label } = {}
 /** The app icon on its charcoal rounded-square tile. */
 export function appIconSvg({ size = 64, label } = {}) {
 	return sizeSvg(MASTERS.appIcon, { width: size, height: size, label });
+}
+
+/** The favicon: the app icon drawn for 16 and 32 px. */
+export function faviconSvg({ size = 32, label } = {}) {
+	return sizeSvg(MASTERS.favicon, { width: size, height: size, label });
 }
